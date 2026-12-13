@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3-Bucket Retirement Planner</title>
+<meta name="claude:search" content="A retirement calculator that splits a corpus into three buckets (conservative, aggressive hybrid, equity) drawn down in sequence, and shows how many years the money lasts versus keeping everything in one asset. Inputs are corpus, monthly expenses, inflation, returns and allocation. Rupee-based, pink result card, similar to a bucket strategy planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f4f6;--card:#fff;--ink:#1d1a22;--mute:#6d6877;--line:#e8e5ec;--field:#fff;--accent:#d62a78;--accent2:#ef4f97;--hero-a:#d9267a;--hero-b:#ec4a94;--ok:#17803d;--bad:#c2261f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15131a;--card:#1f1c26;--ink:#f1eef5;--mute:#a49eb0;--line:#332f3d;--field:#17141d;--accent:#ff5fa8;--ok:#4cc27a;--bad:#ff7b72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15131a;--card:#1f1c26;--ink:#f1eef5;--mute:#a49eb0;--line:#332f3d;--field:#17141d;--accent:#ff5fa8;--ok:#4cc27a;--bad:#ff7b72;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:20px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 14px;color:var(--ink)}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px}
+.f{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.f:focus-within{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.f input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 0;outline:0}
+.f span{color:var(--mute);font-size:13px;padding:0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.words{font-size:12px;font-style:italic;color:var(--accent);margin-top:4px;min-height:16px}
+.hero{background:linear-gradient(135deg,var(--hero-a),var(--hero-b));color:#fff;border-radius:16px;padding:22px;margin-bottom:16px}
+.hero .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.hero .big{font-size:clamp(38px,6vw,56px);font-weight:800;line-height:1.05;margin:4px 0}
+.hero small{opacity:.9}.conv{text-align:right}.conv b{font-size:24px;display:block}
+.bar{display:flex;gap:6px;margin:18px 0 12px}
+.seg{border:2px solid rgba(255,255,255,.85);border-radius:10px;padding:8px 6px;text-align:center;min-width:64px;background:rgba(255,255,255,.18);transition:flex-grow .4s}
+.seg:nth-child(2){background:rgba(40,30,50,.55)}.seg:nth-child(3){background:rgba(255,255,255,.55);color:#2a2230}
+.seg i{display:block;font-style:normal;font-size:11px;opacity:.9}.seg b{font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:190px;border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:6px 12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px;font-size:13.5px}
+th{font-size:11.5px;color:var(--mute);text-align:left;font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr:last-child td{border:0}
+.bk{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.bk b{font-size:13.5px}.bk .row{margin-top:2px}
+.prog{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 8px}
+.prog div{height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.status{font-weight:700}.warn{color:var(--bad);font-size:12.5px;margin-top:6px}
+.note{color:var(--mute);font-size:12.5px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>3-bucket retirement planner</h1>
+<p class="sub">Spend from the safest bucket first while the other two keep growing. All figures are inflation-adjusted.</p>
+<div class="grid">
+<div>
+<div class="card"><h2>Client profile</h2>
+<div class="row"><div><label for="age">Current age</label><div class="f"><input id="age" type="number" value="55"><span>yrs</span></div></div>
+<div><label for="ret">Retirement age</label><div class="f"><input id="ret" type="number" value="55"><span>yrs</span></div></div></div>
+<label for="corpus">Investable corpus at retirement</label><div class="f"><span>₹</span><input id="corpus" type="number" value="25000000"></div><div class="words" id="w-corpus"></div>
+<label for="exp">First month expenses (post retirement)</label><div class="f"><span>₹</span><input id="exp" type="number" value="100000"></div><div class="words" id="w-exp"></div>
+<label for="infl">Inflation rate</label><div class="f"><input id="infl" type="number" step="0.1" value="6"><span>%</span></div>
+<div class="row"><div><label for="gig">Side income / month</label><div class="f"><span>₹</span><input id="gig" type="number" value="0"></div></div>
+<div><label for="gigy">For how many years</label><div class="f"><input id="gigy" type="number" value="0"><span>yrs</span></div></div></div>
+<div class="note">Side income is in today’s rupees and reduces what you draw from the buckets.</div>
+<label for="plan">Plan to age</label><div class="f"><input id="plan" type="number" value="90"><span>yrs</span></div>
+</div>
+<div class="card"><h2>Bucket returns &amp; allocation</h2>
+<div class="bk"><b>Bucket 1 · Conservative hybrid</b><div class="row"><div><label>Returns p.a.</label><div class="f"><input class="r" type="number" step="0.1" value="6"><span>%</span></div></div><div><label>Allocation</label><div class="f"><input class="a" type="number" step="0.1" value="33.3333"><span>%</span></div></div></div></div>
+<div class="bk"><b>Bucket 2 · Aggressive hybrid</b><div class="row"><div><label>Returns p.a.</label><div class="f"><input class="r" type="number" step="0.1" value="9"><span>%</span></div></div><div><label>Allocation</label><div class="f"><input class="a" type="number" step="0.1" value="33.3333"><span>%</span></div></div></div></div>
+<div class="bk"><b>Bucket 3 · Equity</b><div class="row"><div><label>Returns p.a.</label><div class="f"><input class="r" type="number" step="0.1" value="12"><span>%</span></div></div><div><label>Allocation</label><div class="f"><input class="a" type="number" step="0.1" value="33.3334"><span>%</span></div></div></div></div>
+<div class="warn" id="warn"></div>
+</div>
+</div>
+<div>
+<div class="hero">
+<small>With the 3-bucket strategy</small>
+<div class="top"><div><div class="big" id="total">–</div><small>is how long the corpus is expected to last (incl. side income)</small></div>
+<div class="conv"><small>Conventional single-asset strategy</small><b id="conv">–</b></div></div>
+<div class="bar" id="bar"></div>
+<div class="chips" id="chips"></div>
+</div>
+<div class="card"><h2>Per-bucket details</h2><div class="tw"><table><thead><tr><th>Scheme</th><th>Returns p.a.</th><th>Allocation</th><th>Allocation amt</th><th>Returns p.m.</th><th>Real return p.a.</th><th>Real return p.m.</th><th>Years lasting</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card"><h2 id="gtitle">Goal vs. reality</h2><div class="prog"><div id="gbar"></div></div><div class="status" id="gtext"></div>
+<div class="note">Conventional strategy: the whole corpus sits in Bucket 1’s asset and is drawn down monthly.</div></div>
+</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES=["Bucket 1 — Conservative Hybrid","Bucket 2 — Aggressive Hybrid","Bucket 3 — Equity"];
+const SHORT=["Bucket 1 · Conservative","Bucket 2 · Aggressive","Bucket 3 · Equity"];
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const O=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"],T=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+const two=x=>x<20?O[x]:T[Math.floor(x/10)]+(x%10?" "+O[x%10]:"");
+function words(n){n=Math.floor(n);if(!(n>0))return"";const p=[],cr=Math.floor(n/1e7),l=Math.floor(n%1e7/1e5),t=Math.floor(n%1e5/1e3),h=Math.floor(n%1e3/100),r=n%100;
+if(cr)p.push(words(cr).replace(" Rupees","")+" Crore");if(l)p.push(two(l)+" Lakh");if(t)p.push(two(t)+" Thousand");if(h)p.push(O[h]+" Hundred");if(r)p.push(two(r));return p.join(" ")+" Rupees"}
+const CAP=1200;
+function sim(bk,corpus,exp,infl,gig,gigY){
+ const r=bk.map(b=>Math.pow((1+b.ret)/(1+infl),1/12)-1),bal=bk.map(b=>corpus*b.alloc),m=bk.map(()=>0);let t=0;
+ for(;t<CAP;t++){
+  const g=t<gigY*12?gig:0,need0=Math.max(0,exp-g);let need=need0;
+  if(need0===0){const i=bal.findIndex(x=>x>1e-6);if(i<0)break;m[i]+=1}
+  else{for(let i=0;i<bal.length&&need>1e-9;i++){const k=Math.min(bal[i],need);bal[i]-=k;need-=k;m[i]+=k/need0}
+   if(need>1e-6)break}
+  for(let i=0;i<bal.length;i++)bal[i]*=1+r[i];
+ }
+ return{years:m.map(x=>x/12),capped:t>=CAP};
+}
+function calc(){
+ const v=id=>parseFloat($(id).value)||0,corpus=v("corpus"),exp=v("exp"),infl=v("infl")/100,gig=v("gig"),gigY=v("gigy"),ra=v("ret"),plan=v("plan");
+ $("w-corpus").textContent=words(corpus);$("w-exp").textContent=words(exp);
+ const rs=[...document.querySelectorAll(".r")],as=[...document.querySelectorAll(".a")];
+ const bk=rs.map((e,i)=>({ret:(parseFloat(e.value)||0)/100,alloc:(parseFloat(as[i].value)||0)/100}));
+ const sum=bk.reduce((s,b)=>s+b.alloc,0);
+ $("warn").textContent=Math.abs(sum-1)>0.001?"Allocations add up to "+(sum*100).toFixed(2)+"%. They should total 100%.":"";
+ const s=sim(bk,corpus,exp,infl,gig,gigY),total=s.years.reduce((a,b)=>a+b,0);
+ const c=sim([{ret:bk[0].ret,alloc:1}],corpus,exp,infl,gig,gigY);
+ const fmt=(y,cap)=>cap?"100+ years":y.toFixed(1)+" years";
+ $("total").textContent=fmt(total,s.capped);$("conv").textContent=fmt(c.years[0],c.capped);
+ $("bar").innerHTML=s.years.map((y,i)=>`<div class="seg" style="flex:${Math.max(y,1.5)} 1 0"><i>B${i+1}</i><b>${y.toFixed(1)}y</b></div>`).join("");
+ $("chips").innerHTML=bk.map((b,i)=>`<div class="chip"><span>${SHORT[i]}</span><b>${inr(corpus*b.alloc)}</b></div>`).join("");
+ $("rows").innerHTML=bk.map((b,i)=>{const real=(1+b.ret)/(1+infl)-1,pm=x=>((Math.pow(1+x,1/12)-1)*100).toFixed(4)+"%";
+  return`<tr><td>${NAMES[i]}</td><td>${(b.ret*100).toFixed(2)}%</td><td>${(b.alloc*100).toFixed(2)}%</td><td>${inr(corpus*b.alloc)}</td><td>${pm(b.ret)}</td><td>${(real*100).toFixed(4)}%</td><td>${pm(real)}</td><td><b>${s.years[i].toFixed(1)}y</b></td></tr>`}).join("");
+ const goal=Math.max(0,plan-ra);$("gtitle").textContent=`Goal vs. reality (target ${goal} years)`;
+ const pct=goal>0?Math.min(100,total/goal*100):100;$("gbar").style.width=pct+"%";
+ const diff=total-goal,gt=$("gtext");
+ gt.style.color=diff>=0?"var(--ok)":"var(--bad)";
+ gt.textContent=goal===0?"Set a plan-to age above your retirement age to see a goal.":diff>=0?`On track: the corpus covers your goal with ${s.capped?"100+":diff.toFixed(1)} years to spare.`:`Shortfall: the corpus runs out ${(-diff).toFixed(1)} years before your goal.`;
+}
+document.querySelectorAll("input").forEach(e=>e.addEventListener("input",calc));calc();
+</script>
+</body>
+</html>
